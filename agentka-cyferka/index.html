@@ -6,7 +6,7 @@
 <title>Agentka Cyferka — Misja: Równoległobok</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--g:#00ff88;--gd:rgba(0,255,136,.12);--gg:0 0 8px rgba(0,255,136,.35);--a:#ffd700;--ad:rgba(255,215,0,.1);--r:#ff4757;--rd:rgba(255,71,87,.12);--bg:#0a0e1a;--panel:rgba(10,14,26,.88);--brd:rgba(0,255,136,.2);--txt:#c0d0c0;--dim:#4a5a4a;--f:'Courier New','Lucida Console',monospace}
+:root{--g:#00ff88;--gd:rgba(0,255,136,.12);--gg:0 0 8px rgba(0,255,136,.35);--a:#ffd700;--ad:rgba(255,215,0,.1);--r:#ff4757;--rd:rgba(255,71,87,.12);--bg:#0a0e1a;--panel:rgba(10,14,26,.88);--brd:rgba(0,255,136,.2);--txt:#c0d0c0;--dim:#7a8a7a;--f:'Courier New','Lucida Console',monospace}
 html,body{height:100%;overflow-x:hidden}
 body{font-family:var(--f);background:var(--bg);color:var(--txt);font-size:14px;line-height:1.6}
 #bg{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;transition:opacity .4s}
@@ -109,7 +109,7 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);font-size:14px;l
 </head>
 <body>
 <div id="bg"></div><div class="crt"></div><div id="flash"></div>
-<button class="snd-btn" id="snd-btn" onclick="toggleSound()">&#9834;</button>
+<button class="snd-btn" id="snd-btn" onclick="toggleSound()" aria-label="Włącz/wyłącz dźwięk">&#9834;</button>
 <div class="app">
 
 <div id="scr-intro" class="screen on">
@@ -120,7 +120,7 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);font-size:14px;l
   <div class="subtitle">Misja: Równoległobok</div>
   <div class="classified">TAJNE // POZIOM 5</div>
   <div style="margin:16px 0">
-   <label style="font-size:11px;letter-spacing:2px;color:var(--dim);display:block;margin-bottom:6px">WPROWADŹ SWÓJ KRYPTONIM, AGENTKO:</label>
+   <label for="nick-input" style="font-size:11px;letter-spacing:2px;color:var(--dim);display:block;margin-bottom:6px">WPROWADŹ SWÓJ KRYPTONIM, AGENTKO:</label>
    <input type="text" id="nick-input" class="spy-input" placeholder="Twój nick..." style="max-width:240px;text-align:center;margin:0 auto;display:block" autocomplete="off">
   </div>
   <div class="agent-info" id="agent-info" style="display:none">Agent: <b id="agent-name"></b> | Status: <b>REKRUT</b></div>
@@ -163,7 +163,7 @@ body{font-family:var(--f);background:var(--bg);color:var(--txt);font-size:14px;l
   <div class="progress-label" id="prog-lbl"></div>
  </div>
  <div class="panel"><div class="panel-t" id="p-code">CENTRALA</div><div id="brief" style="line-height:1.7;min-height:40px"></div><span class="cursor-blink" id="tcur">&#9612;</span></div>
- <div class="panel"><div class="panel-t">ZADANIE</div><div id="qtxt" style="line-height:1.7;margin-bottom:10px"></div><div id="ans-area"></div><div id="hint-area"></div><div id="res-area"></div><div id="expl-area"></div><div class="btn-row" id="act-btns"></div></div>
+ <div class="panel"><div class="panel-t">ZADANIE</div><div id="qtxt" style="line-height:1.7;margin-bottom:10px"></div><div id="ans-area"></div><div id="hint-area"></div><div id="res-area" aria-live="polite"></div><div id="expl-area"></div><div class="btn-row" id="act-btns"></div></div>
 </div>
 
 <div id="scr-lvl-done" class="screen">
@@ -184,12 +184,7 @@ const IMG={
  lvl1:'images/lvl1.png',
  lvl2:'images/lvl2.png',
  lvl3:'images/lvl3.png',
- lvl4:'images/lvl4.png',
  lvl5:'images/lvl5.png',
- lvl6:'images/lvl6.png',
- lvl7:'images/lvl7.png',
- lvl8:'images/lvl8.png',
- lvl9:'images/lvl9.png',
  lvl10:'images/lvl10.png'
 };
 // Each level has its own unique background
@@ -298,7 +293,7 @@ function go(id){
  const fl=document.getElementById('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
  setTimeout(()=>{document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById('scr-'+id).classList.add('on');window.scrollTo({top:0,behavior:'auto'});setTimeout(()=>fl.classList.remove('on'),300);},150);
 }
-function setBg(key){document.getElementById('bg').style.backgroundImage="url('"+IMG[key]+"')";}
+function setBg(key){const bg=document.getElementById('bg');bg.style.opacity='0';const img=new Image();img.onload=()=>{bg.style.backgroundImage="url('"+IMG[key]+"')";bg.style.opacity='1';};img.src=IMG[key];}
 
 // ==================== TYPEWRITER ====================
 function typewrite(el,html,speed,cb){
@@ -347,6 +342,8 @@ function renderLevels(){
   const isComplete=done>=l.missions.length&&hasMissions;
   const c=document.createElement('div');
   c.className='lvl-card'+((!unlocked||!hasMissions)?' locked':'')+(isComplete?' done':'');
+  if(unlocked&&hasMissions){c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('aria-label','Level '+l.id+': '+l.name+(isComplete?' — ukończony':''));c.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();snd('click');openLevel(l.id);}};}
+  else{c.setAttribute('aria-disabled','true');c.setAttribute('aria-label','Level '+l.id+': '+l.name+' — zablokowany');}
   c.onclick=()=>{if(unlocked&&hasMissions){snd('click');openLevel(l.id);}};
   let progText=hasMissions?(done>0?ok+'/'+l.missions.length+' OK':'NOWY'):'WKRÓTCE';
   c.innerHTML='<div class="lc-num">'+String(l.id).padStart(2,'0')+'</div><div class="lc-name">'+l.name+'</div><div class="lc-prog">'+progText+'</div>';
@@ -368,15 +365,16 @@ function goMap(){
  snd('click');go('map');setBg(LVL_BG[curLvl.id]||'hq');
  const ls=getLvlState(curLvl.id);
  const ok=Object.values(ls.results).filter(r=>r).length;
- const done=Object.keys(ls.results).length;
  document.getElementById('st-ok').textContent=ok;
- document.getElementById('st-left').textContent=curLvl.missions.length-done;
+ document.getElementById('st-left').textContent=curLvl.missions.length-ok;
  const g=document.getElementById('grid');g.innerHTML='';
  curLvl.missions.forEach(m=>{
   const r=ls.results[m.id],isDone=r!==undefined;
   const c=document.createElement('div');
   c.className='card'+(isDone?(r?' done':' fail'):'');
+  c.setAttribute('role','button');c.setAttribute('tabindex','0');c.setAttribute('aria-label','Misja '+m.id+(isDone?(r?' — zaliczona':' — niezaliczona'):' — nowa'));
   c.onclick=()=>{snd('click');openMission(m.id);};
+  c.onkeydown=(e)=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();snd('click');openMission(m.id);}};
   c.innerHTML='<div class="num">'+String(m.id).padStart(2,'0')+'</div>';
   g.appendChild(c);
  });
@@ -396,7 +394,7 @@ function openMission(mid){
  document.getElementById('qtxt').innerHTML=curMission.q;
  const aa=document.getElementById('ans-area'),ab=document.getElementById('act-btns');
  if(curMission.t==='i'){
-  aa.innerHTML='<div class="input-row"><input type="text" class="spy-input" id="sinp" placeholder="Wpisz liczbę..." autocomplete="off"><span class="unit">'+(curMission.u||'')+'</span></div>';
+  aa.innerHTML='<div class="input-row"><input type="text" class="spy-input" id="sinp" placeholder="Wpisz liczbę..." autocomplete="off" aria-label="Wpisz odpowiedź"><span class="unit">'+(curMission.u||'')+'</span></div>';
   ab.innerHTML='<button class="btn btn-go btn-sm" id="btn-chk" onclick="checkInput()">POTWIERDŹ</button>';
   setTimeout(()=>{const inp=document.getElementById('sinp');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')checkInput();};},200);
  }else{
@@ -426,7 +424,7 @@ function checkAbcd(){
 
 function finish(ok){
  const ls=getLvlState(curLvl.id);
- ls.results[curMission.id]=ok;
+ if(ls.results[curMission.id]!==true)ls.results[curMission.id]=ok;
  const now=new Date();
  if(!ls.history)ls.history=[];
  ls.history.unshift({id:curMission.id,ok,date:now.toLocaleDateString('pl-PL')+' '+now.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})});
@@ -485,7 +483,7 @@ function resetAll(){if(!confirm('Zresetować CAŁĄ grę?'))return;state=default
 
 // ==================== INIT ====================
 setBg('hq');
-(function preload(){Object.values(IMG).forEach(s=>{const i=new Image();i.src=s;});})();
+(function preload(){['hq','map','victory','failure','lvldone'].forEach(k=>{if(IMG[k]){const i=new Image();i.src=IMG[k];}});})();
 </script>
 </body>
 </html>

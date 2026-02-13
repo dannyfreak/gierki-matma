@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentka Cyferka — Misja: Równoległobok</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--g:#00ff88;--gd:rgba(0,255,136,.12);--gg:0 0 8px rgba(0,255,136,.35);--a:#ffd700;--ad:rgba(255,215,0,.1);--r:#ff4757;--rd:rgba(255,71,87,.12);--bg:#0a0e1a;--panel:rgba(10,14,26,.88);--brd:rgba(0,255,136,.2);--txt:#c0d0c0;--dim:#4a5a4a;--f:'Courier New','Lucida Console',monospace}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:var(--f);background:var(--bg);color:var(--txt);font-size:14px;line-height:1.6}
+#bg{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center;transition:opacity .4s}
+#bg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,14,26,.45)0%,rgba(10,14,26,.65)40%,rgba(10,14,26,.88)100%)}
+.crt{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0,transparent 1px,rgba(0,0,0,.06)1px,rgba(0,0,0,.06)2px)}
+#flash{position:fixed;inset:0;z-index:100;pointer-events:none;opacity:0}
+#flash.on{animation:gli .3s ease-out}
+@keyframes gli{0%{opacity:0}10%{opacity:1;background:rgba(0,255,136,.12)}30%{opacity:1;background:rgba(10,14,26,.95)}100%{opacity:0}}
+.app{position:relative;z-index:2;max-width:620px;margin:0 auto;padding:20px 16px;min-height:100vh}
+.screen{display:none}.screen.on{display:block;animation:fi .4s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.btn{display:inline-block;padding:10px 22px;border:1px solid var(--brd);background:transparent;color:var(--g);font:700 12px var(--f);cursor:pointer;letter-spacing:1px;text-transform:uppercase;transition:all .15s;border-radius:2px}
+.btn:hover{background:var(--gd);border-color:var(--g);text-shadow:var(--gg)}
+.btn-go{background:var(--g);color:var(--bg);border-color:var(--g)}.btn-go:hover{box-shadow:var(--gg)}
+.btn-sm{padding:7px 14px;font-size:11px}.btn:disabled{opacity:.3;cursor:not-allowed}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.panel{border:1px solid var(--brd);background:var(--panel);padding:16px;margin-bottom:14px;position:relative;border-radius:2px;backdrop-filter:blur(4px)}
+.panel-t{position:absolute;top:-8px;left:12px;background:var(--bg);padding:0 8px;font-size:10px;color:var(--g);letter-spacing:2px;text-transform:uppercase}
+.intro{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:85vh;text-align:center}
+.portrait{width:130px;height:130px;border-radius:50%;border:2px solid var(--g);object-fit:cover;margin-bottom:20px;box-shadow:var(--gg);animation:fl 4s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.title{font-size:22px;font-weight:700;color:var(--g);text-shadow:var(--gg);letter-spacing:3px;text-transform:uppercase;margin-bottom:4px}
+.subtitle{color:var(--a);font-size:14px;margin-bottom:14px}
+.classified{font-size:10px;color:var(--r);letter-spacing:4px;padding:4px 14px;border:1px solid var(--r);display:inline-block;margin-bottom:10px}
+.agent-info{font-size:12px;color:var(--dim);margin-bottom:24px}.agent-info b{color:var(--g)}
+/* Level Select */
+.lvl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.lvl-card{border:1px solid var(--brd);background:var(--panel);padding:14px;border-radius:2px;cursor:pointer;transition:all .15s;backdrop-filter:blur(4px)}
+.lvl-card:hover{border-color:var(--g);background:var(--gd)}
+.lvl-card.locked{opacity:.25;pointer-events:none;filter:grayscale(1)}
+.lvl-card.done{border-color:var(--g)}
+.lvl-card .lc-num{font-size:20px;font-weight:700;color:var(--g)}.lvl-card.locked .lc-num{color:var(--dim)}
+.lvl-card .lc-name{font-size:11px;color:var(--txt);margin-top:2px}.lvl-card.locked .lc-name{color:var(--dim)}
+.lvl-card .lc-prog{font-size:9px;color:var(--dim);margin-top:4px;letter-spacing:1px}
+.lvl-card.done .lc-prog{color:var(--g)}
+/* Level Intro */
+.lvl-intro{text-align:center;padding-top:15vh}
+.lvl-intro .li-code{font-size:10px;letter-spacing:4px;color:var(--dim);margin-bottom:4px}
+.lvl-intro .li-name{font-size:20px;font-weight:700;color:var(--g);text-shadow:var(--gg);margin-bottom:16px}
+.lvl-intro .li-text{max-width:400px;margin:0 auto 24px;line-height:1.7;font-size:13px;min-height:40px}
+/* Map */
+.stats{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.stat{padding:8px 14px;border:1px solid var(--brd);text-align:center;border-radius:2px;backdrop-filter:blur(4px);background:var(--panel)}
+.stat .n{font-size:18px;font-weight:700}.stat .l{font-size:9px;color:var(--dim);letter-spacing:1px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.card{border:1px solid var(--brd);background:var(--panel);padding:12px 6px;text-align:center;cursor:pointer;transition:all .15s;border-radius:2px;backdrop-filter:blur(4px)}
+.card:hover{border-color:var(--g);background:var(--gd)}
+.card.done{border-color:var(--g)}.card.done .num::after{content:' \2713';font-size:.7em}
+.card.fail{border-color:var(--r)}.card.fail .num{color:var(--r)}.card.fail .num::after{content:' \2717';font-size:.7em}
+.card .num{font-size:16px;font-weight:700;color:var(--g)}.card .code{font-size:8px;color:var(--dim);margin-top:2px;letter-spacing:1px}
+/* Mission */
+.top-bar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.progress{flex:1;height:3px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.progress-fill{height:100%;background:var(--g);transition:width .3s}
+.progress-label{font-size:10px;color:var(--dim);letter-spacing:1px;white-space:nowrap}
+.hl{color:var(--a);font-weight:700}.math{color:var(--g);font-weight:700}
+.cursor-blink{animation:bk 1s step-end infinite;color:var(--g)}@keyframes bk{50%{opacity:0}}
+.input-row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.spy-input{flex:1;padding:10px 12px;border:1px solid var(--brd);background:rgba(0,255,136,.04);color:var(--g);font:15px var(--f);outline:none;border-radius:2px}
+.spy-input:focus{border-color:var(--g);box-shadow:var(--gg)}
+.spy-input.ok{border-color:var(--g);background:rgba(0,255,136,.12)}
+.spy-input.err{border-color:var(--r);background:var(--rd);color:var(--r)}
+.unit{font-size:13px;color:var(--dim)}
+.opts{display:grid;gap:8px;margin:10px 0}
+.opt{border:1px solid var(--brd);background:transparent;padding:10px 14px;text-align:left;color:var(--txt);font:13px var(--f);cursor:pointer;transition:all .15s;border-radius:2px;display:flex;align-items:center;gap:10px}
+.opt:hover{border-color:var(--g);color:var(--g)}
+.opt.sel{border-color:var(--g);background:var(--gd);color:var(--g)}
+.opt.c-ok{border-color:var(--g);background:rgba(0,255,136,.18);color:var(--g)}
+.opt.c-bad{border-color:var(--r);background:var(--rd);color:var(--r)}
+.opt .key{width:22px;height:22px;line-height:22px;text-align:center;border:1px solid currentColor;border-radius:2px;font-size:11px;font-weight:700;flex-shrink:0}
+.hint-btn{display:inline-block;padding:7px 14px;border:1px dashed var(--a);color:var(--a);background:transparent;font:11px var(--f);cursor:pointer;letter-spacing:1px;margin-top:10px;border-radius:2px}
+.hint-btn:hover{background:var(--ad)}.hint-btn:disabled{opacity:.3;cursor:not-allowed}
+.hint-item{border-left:2px solid var(--a);padding:6px 12px;margin:8px 0;color:var(--a);font-size:12px;line-height:1.6;animation:fi .3s ease}
+.hint-label{font-size:9px;letter-spacing:2px;opacity:.5;margin-bottom:2px}
+.result{padding:16px;margin-top:14px;border-radius:2px;text-align:center;font-weight:700;animation:fi .4s ease}
+.result.win{border:1px solid var(--g);background:var(--gd);color:var(--g)}
+.result.lose{border:1px solid var(--r);background:var(--rd);color:var(--r)}
+.result img{width:180px;border-radius:2px;margin-bottom:10px;display:block;margin:0 auto 10px}
+.expl{border:1px solid var(--brd);padding:14px;margin-top:10px;font-size:13px;line-height:1.7;border-radius:2px}
+.expl-t{font-size:10px;letter-spacing:2px;color:var(--g);margin-bottom:6px}
+.debrief{text-align:center;padding-top:16px}
+.db-label{font-size:10px;letter-spacing:3px;color:var(--dim);margin-bottom:4px}
+.db-rank{font-size:22px;font-weight:700;margin-bottom:8px}
+.stars{font-size:26px;letter-spacing:4px;margin:8px 0}
+.stars .on{color:var(--a);text-shadow:0 0 8px rgba(255,215,0,.4)}.stars .off{color:var(--dim)}
+.db-score{font-size:36px;font-weight:700;color:var(--g);margin:8px 0}
+.db-msg{font-size:13px;color:var(--txt);margin:8px auto 20px;max-width:380px;line-height:1.7}
+.d-grid{display:flex;gap:14px;justify-content:center;margin:16px 0;flex-wrap:wrap}
+.d-stat{text-align:center;padding:10px 18px;border:1px solid var(--brd);border-radius:2px}
+.d-stat .dn{font-size:22px;font-weight:700}.d-stat .dl{font-size:9px;letter-spacing:1px;color:var(--dim)}
+.snd-btn{position:fixed;top:12px;right:12px;z-index:10;width:30px;height:30px;border:1px solid var(--brd);background:var(--panel);color:var(--g);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;border-radius:2px}
+.snd-btn:hover{border-color:var(--g)}
+.soon{text-align:center;color:var(--dim);padding:40px;font-size:12px;letter-spacing:2px}
+.back-link{display:inline-block;font-size:12px;color:var(--txt);letter-spacing:1px;text-decoration:none;padding:8px 14px;transition:all .15s;cursor:pointer;border:1px solid var(--brd);border-radius:2px;background:var(--panel)}
+.back-link:hover{color:var(--g);border-color:var(--g);background:var(--gd)}
+.back-link::before{content:'\2190 ';font-size:13px}
+.top-nav{padding:10px 0}
+@media(max-width:520px){.grid{grid-template-columns:repeat(3,1fr)}.title{font-size:18px}.portrait{width:100px;height:100px}.lvl-grid{grid-template-columns:1fr}.stats,.d-grid{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div id="bg"></div><div class="crt"></div><div id="flash"></div>
+<button class="snd-btn" id="snd-btn" onclick="toggleSound()">&#9834;</button>
+<div class="app">
+
+<div id="scr-intro" class="screen on">
+ <div class="top-nav"><a href="../index.html" class="back-link">Gierki Matma</a></div>
+ <div class="intro">
+  <img class="portrait" src="images/portrait.png" alt="Agentka Cyferka">
+  <div class="title">Agentka Cyferka</div>
+  <div class="subtitle">Misja: Równoległobok</div>
+  <div class="classified">TAJNE // POZIOM 5</div>
+  <div style="margin:16px 0">
+   <label style="font-size:11px;letter-spacing:2px;color:var(--dim);display:block;margin-bottom:6px">WPROWADŹ SWÓJ KRYPTONIM, AGENTKO:</label>
+   <input type="text" id="nick-input" class="spy-input" placeholder="Twój nick..." style="max-width:240px;text-align:center;margin:0 auto;display:block" autocomplete="off">
+  </div>
+  <div class="agent-info" id="agent-info" style="display:none">Agent: <b id="agent-name"></b> | Status: <b>REKRUT</b></div>
+  <p style="font-size:12px;color:var(--dim);max-width:360px;line-height:1.7;margin-bottom:24px">5 leveli. 50 zadań. Jedna misja: opanuj pole równoległoboku i zamknij operację.</p>
+  <button class="btn btn-go" id="btn-start" onclick="setNickAndStart()" disabled>ROZPOCZNIJ MISJĘ</button>
+ </div>
+</div>
+
+<div id="scr-levels" class="screen">
+ <div class="top-nav"><a href="../index.html" class="back-link">Gierki Matma</a></div>
+ <div style="text-align:center;margin-bottom:14px"><div style="font-size:10px;letter-spacing:3px;color:var(--dim)">WYBIERZ LEVEL</div></div>
+ <div class="lvl-grid" id="lvl-grid"></div>
+ <div style="text-align:center;margin-top:16px"><button class="btn btn-sm" onclick="resetAll()">RESET GRY</button></div>
+</div>
+
+<div id="scr-lvl-intro" class="screen">
+ <div class="top-nav"><span class="back-link" onclick="goLevels()">Levele</span></div>
+ <div class="lvl-intro">
+  <div class="li-code" id="li-code"></div>
+  <div class="li-name" id="li-name"></div>
+  <div class="li-text" id="li-text"></div>
+  <span class="cursor-blink" id="tcur2">&#9612;</span>
+  <div style="margin-top:20px"><button class="btn btn-go" onclick="goMap()">ROZPOCZNIJ LEVEL</button></div>
+ </div>
+</div>
+
+<div id="scr-map" class="screen">
+ <div class="top-nav"><span class="back-link" onclick="goLevels()">Levele</span></div>
+ <div class="stats">
+  <div class="stat"><div class="n" id="st-ok" style="color:var(--g)">0</div><div class="l">SUKCES</div></div>
+  <div class="stat"><div class="n" id="st-left" style="color:var(--r)">15</div><div class="l">POZOSTAŁO</div></div>
+ </div>
+ <div id="map-grid-wrap"><div class="grid" id="grid"></div></div>
+</div>
+
+<div id="scr-mission" class="screen">
+ <div class="top-bar">
+  <button class="btn btn-sm" onclick="goMap()" style="padding:5px 10px;font-size:10px">&larr; MAPA</button>
+  <div class="progress"><div class="progress-fill" id="prog"></div></div>
+  <div class="progress-label" id="prog-lbl"></div>
+ </div>
+ <div class="panel"><div class="panel-t" id="p-code">CENTRALA</div><div id="brief" style="line-height:1.7;min-height:40px"></div><span class="cursor-blink" id="tcur">&#9612;</span></div>
+ <div class="panel"><div class="panel-t">ZADANIE</div><div id="qtxt" style="line-height:1.7;margin-bottom:10px"></div><div id="ans-area"></div><div id="hint-area"></div><div id="res-area"></div><div id="expl-area"></div><div class="btn-row" id="act-btns"></div></div>
+</div>
+
+<div id="scr-lvl-done" class="screen">
+ <div class="top-nav"><span class="back-link" onclick="goLevels()">Levele</span></div>
+ <div class="debrief" id="lvl-done-content"></div>
+</div>
+<div id="scr-debrief" class="screen"><div class="debrief" id="debrief"></div></div>
+
+</div>
+<script>
+// ==================== IMAGES ====================
+const IMG={
+ hq:'images/hq.png',
+ map:'images/map.png',
+ victory:'images/victory.png',
+ failure:'images/failure.png',
+ lvldone:'images/lvldone.png',
+ lvl1:'images/lvl1.png',
+ lvl2:'images/lvl2.png',
+ lvl3:'images/lvl3.png',
+ lvl4:'images/lvl4.png',
+ lvl5:'images/lvl5.png',
+ lvl6:'images/lvl6.png',
+ lvl7:'images/lvl7.png',
+ lvl8:'images/lvl8.png',
+ lvl9:'images/lvl9.png',
+ lvl10:'images/lvl10.png'
+};
+// Each level has its own unique background
+const LVL_BG={1:'lvl1',2:'lvl2',3:'lvl3',4:'lvl5',5:'lvl10'};
+
+
+// ==================== LEVELS DATA ====================
+const LEVELS=[
+// ===== LEVEL 1: AKADEMIA (Easy mix) =====
+{id:1,code:'AKADEMIA',name:'Akademia Agentów',req:0,
+ intro:'Witaj w Akademii, Agentko! 10 ćwiczeń — obliczanie, szukanie wymiarów, porównywanie, skalowanie. Zdaj egzamin i zdobądź licencję!',
+ missions:[
+  {id:1,b:'Trening podstawowy. Oblicz pole!',q:'<span class="math">a = 7 cm, h = 5 cm</span>. P = ?',t:'i',u:'cm²',a:35,e:'P = 7 · 5 = <b>35 cm²</b>.',h:['Wzór: P = a · h.','7 × 5 = ?']},
+  {id:2,b:'Odwrotne zadanie — znasz pole, szukasz wymiaru.',q:'<span class="math">P = 24 cm², a = 6 cm</span>. h = ?',t:'a',o:['2 cm','4 cm','6 cm','12 cm'],a:1,e:'h = P ÷ a = 24 ÷ 6 = <b>4 cm</b>.',h:['Przekształć wzór: h = P ÷ a.','24 ÷ 6 = ?']},
+  {id:3,b:'Misja terenowa! Zmierz pole podłogi tajnej sali.',q:'Sala treningowa: <span class="math">a = 12 m, h = 8 m</span>. Pole = ?',t:'i',u:'m²',a:96,e:'P = 12 · 8 = <b>96 m²</b>.',h:['P = a × h.','12 × 8 = ?']},
+  {id:4,b:'Dwa równoległoboki. Który większy?',q:'A: <span class="math">10×5</span>. B: <span class="math">5×10</span>. Porównaj pola.',t:'a',o:['A jest większe','B jest większe','Pola są równe','Brak danych'],a:2,e:'A=50, B=50. <b>Równe!</b> Mnożenie jest przemienne.',h:['Oblicz oba pola.','10×5 = ? i 5×10 = ?']},
+  {id:5,b:'Znasz pole — znajdź podstawę.',q:'<span class="math">P = 63 cm², h = 9 cm</span>. a = ?',t:'i',u:'cm',a:7,e:'a = 63 ÷ 9 = <b>7 cm</b>.',h:['a = P ÷ h.','63 ÷ 9 = ?']},
+  {id:6,b:'Co się stanie, gdy podwoisz podstawę?',q:'Oryginał: <span class="math">a=4, h=3, P=12</span>. Podwój a → nowe P = ?',t:'i',u:'cm²',a:24,e:'Nowe a=8. P = 8·3 = <b>24 cm²</b>. Podwojenie a = podwojenie pola!',h:['Nowa podstawa: 4×2 = 8.','P = 8 × 3 = ?']},
+  {id:7,b:'Test kontrolny — szybka odpowiedź!',q:'<span class="math">a = 11 cm, h = 8 cm</span>. P = ?',t:'a',o:['19 cm²','80 cm²','88 cm²','96 cm²'],a:2,e:'P = 11 · 8 = <b>88 cm²</b>.',h:['P = a × h.','11 × 8 = ?']},
+  {id:8,b:'Odkryj związek: przekątna dzieli równoległobok na 2 trójkąty.',q:'P<sub>równoległoboku</sub> = <span class="math">80 cm²</span>. Pole jednego trójkąta = ?',t:'i',u:'cm²',a:40,e:'Przekątna dzieli na 2 równe trójkąty. 80 ÷ 2 = <b>40 cm²</b>.',h:['Trójkąt = połowa równoległoboku.','80 ÷ 2 = ?']},
+  {id:9,b:'Dwa pomieszczenia — oblicz łączne pole.',q:'Pokój A: <span class="math">6×5=30</span>. Pokój B: <span class="math">4×8=32</span>. Razem = ?',t:'i',u:'cm²',a:62,e:'30 + 32 = <b>62 cm²</b>.',h:['Oblicz oba pola i dodaj.','30 + 32 = ?']},
+  {id:10,b:'EGZAMIN! Podwój a, zmniejsz h o połowę. Co się stanie z polem?',q:'<span class="math">P = 96 cm²</span>. Nowe P po transformacji = ?',t:'a',o:['48 cm²','96 cm²','192 cm²','Brak danych'],a:1,e:'(2a)·(h/2) = a·h = <b>96 cm²</b>. Niespodzianka — pole się nie zmienia!',h:['Nowe P = (2×a) × (h÷2).','2 × ½ = 1. Mnożniki się znoszą!']}
+]},
+// ===== LEVEL 2: INFILTRACJA (Easy-Medium mix) =====
+{id:2,code:'INFILTRACJA',name:'Nocna Infiltracja',req:7,
+ intro:'Pierwsza misja! Infiltrujesz budynek wroga. Na każdym piętrze inna zagadka — obliczenia, porównania, skalowanie, trójkąty. Bądź gotowa na wszystko!',
+ missions:[
+  {id:1,b:'Piętro 0 — znajdź wymiar, żeby otworzyć drzwi.',q:'<span class="math">P = 108 cm², a = 12 cm</span>. h = ?',t:'i',u:'cm',a:9,e:'h = 108 ÷ 12 = <b>9 cm</b>.',h:['h = P ÷ a.','108 ÷ 12 = ?']},
+  {id:2,b:'Piętro 1 — boisko treningowe wroga.',q:'Boisko: <span class="math">a = 15 m, h = 10 m</span>. Pole = ?',t:'i',u:'m²',a:150,e:'P = 15 · 10 = <b>150 m²</b>.',h:['P = a × h.','15 × 10 = ?']},
+  {id:3,b:'Piętro 2 — obwód! Ile ogrodzenia potrzeba?',q:'<span class="math">a = 10 m, b = 7 m</span>. Obwód = 2·(a+b) = ?',t:'i',u:'m',a:34,e:'Obw = 2·(10+7) = 2·17 = <b>34 m</b>.',h:['Obwód = 2 × (a + b).','2 × 17 = ?']},
+  {id:4,b:'Piętro 3 — porównanie dwóch pomieszczeń.',q:'A: <span class="math">14×6=84</span>. B: <span class="math">12×7=84</span>. Porównaj.',t:'a',o:['A większe','B większe','Równe','Nie wiadomo'],a:2,e:'84 = 84. <b>Równe!</b> Inne wymiary, to samo pole.',h:['Oblicz oba pola.','14×6 i 12×7.']},
+  {id:5,b:'Piętro 4 — oblicz szybko!',q:'<span class="math">a = 17 cm, h = 6 cm</span>. P = ?',t:'i',u:'cm²',a:102,e:'P = 17 · 6 = <b>102 cm²</b>.',h:['P = a × h.','17 × 6 = ? Rozbij: 10×6 + 7×6.']},
+  {id:6,b:'Piętro 5 — klon! Oba wymiary ×2. Nowe pole?',q:'Oryg: <span class="math">a=5, h=8, P=40</span>. Oba ×2 → P = ?',t:'a',o:['80 cm²','120 cm²','160 cm²','200 cm²'],a:2,e:'a=10, h=16. P=10·16=<b>160 cm²</b>. Oba ×2 → pole ×4!',h:['Nowe: a=10, h=16.','P = 10 × 16 = ?']},
+  {id:7,b:'Piętro 6 — trójkąt z równoległoboku.',q:'P<sub>trój</sub>=36. Jaki byłby P<sub>równoległoboku</sub>?',t:'i',u:'cm²',a:72,e:'P_równ = 2 × 36 = <b>72 cm²</b>.',h:['Równoległobok = 2 × trójkąt.','2 × 36 = ?']},
+  {id:8,b:'Piętro 7 — odejmowanie pól.',q:'Cały teren: <span class="math">20×15=300</span>. Bezpieczna strefa: <span class="math">12×10=120</span>. Niebezpieczna = ?',t:'i',u:'m²',a:180,e:'300 − 120 = <b>180 m²</b>.',h:['Niebezpieczna = całość − bezpieczna.','300 − 120 = ?']},
+  {id:9,b:'Piętro 8 — zadanie z kontekstem.',q:'3 identyczne klomby: <span class="math">a=5 m, h=4 m</span> każdy. Łączne pole = ?',t:'a',o:['40 m²','50 m²','60 m²','80 m²'],a:2,e:'Jeden klomb = 5·4=20. Trzy = 3·20 = <b>60 m²</b>.',h:['Oblicz pole jednego klombu: 5×4.','Pomnóż wynik razy 3.']},
+  {id:10,b:'DACH! Zwiększono a z 10 do 15 (h=8). O ile wzrosło pole?',q:'Stare: <span class="math">10×8=80</span>. Nowe: <span class="math">15×8=120</span>. Różnica = ?',t:'i',u:'cm²',a:40,e:'120 − 80 = <b>40 cm²</b>.',h:['Oblicz oba pola.','120 − 80 = ?']}
+]},
+// ===== LEVEL 3: SZYFRANT (Medium mix) =====
+{id:3,code:'SZYFRANT',name:'Łamanie Szyfru',req:7,
+ intro:'Centrala przechwyciła 10 zaszyfrowanych wiadomości. Każda kryje inny typ zagadki — obliczenia, obwody, trójkąty, skalowanie. Złam je wszystkie!',
+ missions:[
+  {id:1,b:'Wiadomość 1: duże wymiary.',q:'<span class="math">a = 22 cm, h = 13 cm</span>. P = ?',t:'i',u:'cm²',a:286,e:'P = 22 · 13 = <b>286 cm²</b>.',h:['P = a × h.','22×13 = 20×13 + 2×13 = 260+26.']},
+  {id:2,b:'Wiadomość 2: obwód. Znajdź brakujący bok.',q:'<span class="math">Obwód = 64 m, a = 20 m</span>. b = ?',t:'i',u:'m',a:12,e:'2(20+b)=64 → 20+b=32 → b = <b>12 m</b>.',h:['Obwód = 2(a+b). Podziel przez 2.','20 + b = 32. b = ?']},
+  {id:3,b:'Wiadomość 3: trójkąt z przekątnej.',q:'<span class="math">a=16, h=10</span>. Pole TRÓJKĄTA z przekątnej = ?',t:'a',o:['40 cm²','60 cm²','80 cm²','160 cm²'],a:2,e:'P_równ=160. P_trój = 160÷2 = <b>80 cm²</b>.',h:['Najpierw P_równ = 16×10 = 160.','Trójkąt = połowa: 160÷2.']},
+  {id:4,b:'Wiadomość 4: szukaj wysokości.',q:'<span class="math">P = 180 m², a = 15 m</span>. h = ?',t:'i',u:'m',a:12,e:'h = 180 ÷ 15 = <b>12 m</b>.',h:['h = P ÷ a.','180 ÷ 15 = ?']},
+  {id:5,b:'Wiadomość 5: ogrodzenie. Ile kosztuje?',q:'Teren: <span class="math">a=18 m, b=12 m</span>. Ogrodzenie 50 zł/m. Koszt = ?',t:'i',u:'zł',a:3000,e:'Obw = 2(18+12) = 60. Koszt = 60·50 = <b>3000 zł</b>.',h:['Obwód = 2×(18+12) = 60 m.','Koszt = 60 × 50.']},
+  {id:6,b:'Wiadomość 6: podwój a I potrój h. Nowe pole?',q:'<span class="math">P = 50 cm²</span>. Po transformacji: a×2, h×3. Nowe P = ?',t:'a',o:['100 cm²','150 cm²','250 cm²','300 cm²'],a:3,e:'Nowe P = 50 × (2·3) = 50 × 6 = <b>300 cm²</b>.',h:['Mnożniki się kumulują: 2 × 3 = 6.','Nowe P = 50 × 6 = ?']},
+  {id:7,b:'Wiadomość 7: trzy sektory — który największy?',q:'A: <span class="math">11×8</span>. B: <span class="math">9×10</span>. C: <span class="math">12×7</span>. Największy?',t:'a',o:['A (88 cm²)','B (90 cm²)','C (84 cm²)','Równe'],a:1,e:'A=88, B=90, C=84. <b>B (90 cm²)</b> jest największy.',h:['Oblicz: 11×8, 9×10, 12×7.','Porównaj trzy wyniki.']},
+  {id:8,b:'Wiadomość 8: odwrotnie od trójkąta. Znasz P trójkąta i a — znajdź h.',q:'P<sub>trójkąta</sub> = 45, <span class="math">a = 10</span>. h = ?',t:'i',u:'cm',a:9,e:'(10·h)/2 = 45 → 10h = 90 → h = <b>9 cm</b>.',h:['Wzór: P_trój = (a·h)/2. Pomnóż ×2.','10×h = 90. h = ?']},
+  {id:9,b:'Wiadomość 9: suma pól.',q:'Salon: <span class="math">9×7=63</span>. Biuro: <span class="math">8×5=40</span>. Łącznie = ?',t:'i',u:'m²',a:103,e:'63 + 40 = <b>103 m²</b>.',h:['Oblicz oba pola i dodaj.','63 + 40 = ?']},
+  {id:10,b:'GŁÓWNY SZYFR! Podwój h, zmniejsz a o połowę. Co z polem?',q:'<span class="math">a=8, h=6, P=48</span>. Nowe a=4, h=12. P = ?',t:'a',o:['24 cm²','36 cm²','48 cm²','96 cm²'],a:2,e:'4·12 = <b>48 cm²</b>. Pole się nie zmieniło! ½ × 2 = 1.',h:['Nowe: a=8÷2=4, h=6×2=12.','P = 4 × 12 = ? Porównaj z oryginałem!']}
+]},
+// ===== LEVEL 4: OPERACJA (Medium-Hard mix) =====
+{id:4,code:'OPERACJA',name:'Operacja Specjalna',req:7,
+ intro:'Operacja specjalna! Obwody, trójkąty, skalowanie, wielokrokowe transformacje — wszystko naraz. Czy dasz radę?',
+ missions:[
+  {id:1,b:'Znasz obwód i wysokość. Znajdź POLE.',q:'<span class="math">Obwód=76, b=16, h=15</span>. Najpierw a, potem P. P = ?',t:'i',u:'m²',a:330,e:'2(a+16)=76 → a=22. P = 22·15 = <b>330 m²</b>.',h:['Z obwodu: a+16 = 76÷2 = 38. a = 22.','P = 22 × 15 = ?']},
+  {id:2,b:'Trójkąt z dużego równoległoboku.',q:'<span class="math">a = 24 cm, h = 15 cm</span>. P<sub>trójkąta</sub> = (a·h)/2 = ?',t:'i',u:'cm²',a:180,e:'(24·15)/2 = 360/2 = <b>180 cm²</b>.',h:['24 × 15 = 360.','360 ÷ 2 = ?']},
+  {id:3,b:'Fabryka i biura. Ile zostaje na halę?',q:'Fabryka: <span class="math">40×15=600</span>. Biura: <span class="math">20×10=200</span>. Hala = ?',t:'i',u:'m²',a:400,e:'600 − 200 = <b>400 m²</b>.',h:['Hala = fabryka − biura.','600 − 200 = ?']},
+  {id:4,b:'Oba wymiary ×3. Ile razy rośnie pole?',q:'Potroić a I h. Pole rośnie <span class="math">? razy</span>.',t:'a',o:['3 razy','6 razy','9 razy','12 razy'],a:2,e:'3 × 3 = <b>9 razy</b>. Gdy oba ×n, pole ×n².',h:['Nowe P = (3a)·(3h) = 9ah.','9ah ÷ ah = 9.']},
+  {id:5,b:'Duże wymiary — oblicz!',q:'<span class="math">a = 35 m, h = 18 m</span>. P = ?',t:'i',u:'m²',a:630,e:'P = 35 · 18 = <b>630 m²</b>.',h:['35×18 = 35×20 − 35×2.','700 − 70 = ?']},
+  {id:6,b:'Łańcuch transformacji!',q:'<span class="math">P = 80</span>. → ×2 → ÷4 → ×3. Wynik = ?',t:'i',u:'cm²',a:120,e:'80·2=160. 160÷4=40. 40·3=<b>120</b>.',h:['Krok po kroku: 80×2 = 160.','160÷4 = 40. 40×3 = ?']},
+  {id:7,b:'Obwód + pole razem. Który zestaw poprawny?',q:'<span class="math">a=16, b=9, h=7</span>. Obwód i pole = ?',t:'a',o:['Obw=50, P=112','Obw=50, P=144','Obw=46, P=112','Obw=46, P=144'],a:0,e:'Obw=2(16+9)=50. P=16·7=112. <b>Obw=50, P=112</b>.',h:['Obwód: 2×(16+9).','Pole: 16×7. Nie myl b z h!']},
+  {id:8,b:'Kwadratowy równoległobok — znajdź wymiar.',q:'<span class="math">P = 256 cm²</span>, a = h. a = ?',t:'i',u:'cm',a:16,e:'a·a = 256. a = <b>16 cm</b> (bo 16×16=256).',h:['Szukasz liczby × siebie = 256.','Sprawdź: 16×16 = ?']},
+  {id:9,b:'4 bazy wroga — łączny teren.',q:'A:<span class="math">15×8</span> B:<span class="math">12×10</span> C:<span class="math">20×7</span> D:<span class="math">18×6</span>. Suma = ?',t:'i',u:'m²',a:488,e:'120+120+140+108 = <b>488 m²</b>.',h:['Oblicz 4 pola: 120, 120, 140, 108.','Dodawaj: 120+120=240, +140=380, +108=?']},
+  {id:10,b:'WIELOKROKOWY FINAŁ! Teren, budynki, trójkąt.',q:'Teren: <span class="math">30×20=600</span>. −4 budynki po 45m². Resztę dzielisz przekątną. P<sub>trójkąta</sub> = ?',t:'i',u:'m²',a:210,e:'4×45=180. 600−180=420. 420÷2=<b>210 m²</b>.',h:['Krok 1: 600 − 4×45 = 600−180 = 420.','Krok 2: trójkąt = 420÷2 = ?']}
+]},
+// ===== LEVEL 5: FINAŁ (Hard mix) =====
+{id:5,code:'FINAŁ',name:'Wielka Operacja',req:7,
+ intro:'Ostateczna konfrontacja! Najcięższe zadania — łańcuchy transformacji, obwody, trójkąty, skalowanie. Zamknij operację raz na zawsze!',
+ missions:[
+  {id:1,b:'Potrójny cios: podwój a, zmniejsz h o 5, przekątna.',q:'Start: <span class="math">a=20, h=10, P=200</span>. a×2 → h−5 → trójkąt. P = ?',t:'i',u:'m²',a:100,e:'a=40,h=10→P=400. h=5→P=200. ÷2→<b>100</b>.',h:['Krok 1: a=40, P=40×10=400. Krok 2: h=5, P=40×5=200.','Krok 3: trójkąt = 200÷2 = ?']},
+  {id:2,b:'Ogrodzenie mega-bazy.',q:'<span class="math">a=25, b=15</span>. Ogrodzenie: 45 zł/m. Koszt = ?',t:'i',u:'zł',a:3600,e:'Obw=2(25+15)=80. Koszt=80·45=<b>3600 zł</b>.',h:['Obwód: 2×(25+15) = 80 m.','Koszt: 80×45 = ?']},
+  {id:3,b:'Znasz pole trójkąta — znajdź wymiar.',q:'P<sub>trój</sub>=63, <span class="math">h=9</span>. a = ?',t:'i',u:'cm',a:14,e:'(a·9)/2=63 → a·9=126 → a=<b>14 cm</b>.',h:['Pomnóż ×2: a×9 = 126.','126 ÷ 9 = ?']},
+  {id:4,b:'Klon ×3 w każdym wymiarze. Ile razy większe pole?',q:'Oryg: <span class="math">a=8, h=6, P=48</span>. Klon: 24×18=432. Stosunek?',t:'a',o:['3 razy','6 razy','9 razy','12 razy'],a:2,e:'432 ÷ 48 = <b>9 razy</b>. Oba ×3 → pole ×9.',h:['Podziel pole klona przez oryginał.','432 ÷ 48 = ?']},
+  {id:5,b:'Obwód + pole. Znajdź pole z obwodu.',q:'<span class="math">Obwód=52, b=12, h=7</span>. P = ?',t:'i',u:'cm²',a:98,e:'2(a+12)=52 → a=14. P=14·7=<b>98 cm²</b>.',h:['Z obwodu: a+12=26, a=14.','P = 14 × 7 = ?']},
+  {id:6,b:'2 równoległoboki → 2 trójkąty. Suma pól trójkątów?',q:'R1: <span class="math">9×8=72</span>. R2: <span class="math">6×12=72</span>. Trój1+Trój2 = ?',t:'i',u:'cm²',a:72,e:'T1=36, T2=36. 36+36=<b>72</b>.',h:['Trójkąt z R1: 72÷2=36. Z R2: 72÷2=36.','36 + 36 = ?']},
+  {id:7,b:'Dodaj 2 do obu wymiarów. Nowe pole?',q:'<span class="math">a=10, h=6, P=60</span>. Nowe: a=12, h=8. P = ?',t:'a',o:['72 cm²','84 cm²','96 cm²','100 cm²'],a:2,e:'12·8 = <b>96 cm²</b>. Z 60 do 96 — wzrost o 36!',h:['Nowe wymiary: 10+2=12, 6+2=8.','P = 12 × 8 = ?']},
+  {id:8,b:'Łańcuch operacji na polu.',q:'<span class="math">P=90</span>. ÷3 → ×4 → +30. Wynik = ?',t:'i',u:'cm²',a:150,e:'90÷3=30. 30·4=120. 120+30=<b>150</b>.',h:['Krok po kroku: 90÷3 = 30. 30×4 = 120.','120 + 30 = ?']},
+  {id:9,b:'Romb — obwód + pole.',q:'Romb: <span class="math">obwód=56 m</span>. Bok=? Potem: h=10. P = ?',t:'i',u:'m²',a:140,e:'4a=56 → a=14. P=14·10=<b>140 m²</b>.',h:['Romb: obwód = 4×bok. 56÷4 = 14.','P = 14 × 10 = ?']},
+  {id:10,b:'WIELKI FINAŁ! Baza złoczyńcy — 3 kroki do zwycięstwa.',q:'Baza: <span class="math">a=25, h=20, P=500</span>. Wróg uciekł z 1/5 terenu. Resztę dzielisz przekątną. P<sub>trójkąta</sub> = ?',t:'i',u:'m²',a:200,e:'1/5 z 500=100. Reszta=400. Trójkąt=400÷2=<b>200 m²</b>. OPERACJA ZAMKNIĘTA!',h:['Krok 1: 500 − 500÷5 = 500−100 = 400.','Krok 2: trójkąt = 400÷2 = ?']}
+]}
+];
+
+
+// ==================== AUDIO ====================
+let audioCtx,soundOn=localStorage.getItem('agent_snd')!=='off';
+document.getElementById('snd-btn').textContent=soundOn?'\u266A':'\u2715';
+function initAudio(){if(audioCtx)return;try{audioCtx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}
+function snd(type){if(!soundOn||!audioCtx)return;try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);const t=audioCtx.currentTime;switch(type){case'tick':o.frequency.value=600+Math.random()*400;g.gain.value=0.02;o.start(t);o.stop(t+0.015);break;case'success':o.type='sine';o.frequency.value=523;g.gain.value=0.08;o.start(t);o.frequency.setValueAtTime(659,t+0.12);o.frequency.setValueAtTime(784,t+0.24);g.gain.exponentialRampToValueAtTime(0.001,t+0.5);o.stop(t+0.5);break;case'fail':o.type='sawtooth';o.frequency.value=330;g.gain.value=0.06;o.start(t);o.frequency.setValueAtTime(220,t+0.15);g.gain.exponentialRampToValueAtTime(0.001,t+0.4);o.stop(t+0.4);break;case'click':o.frequency.value=1000;g.gain.value=0.04;o.start(t);o.stop(t+0.025);break;case'hint':o.type='sine';o.frequency.value=880;g.gain.value=0.05;o.start(t);g.gain.exponentialRampToValueAtTime(0.001,t+0.25);o.stop(t+0.25);break;}}catch(e){}}
+function toggleSound(){soundOn=!soundOn;localStorage.setItem('agent_snd',soundOn?'on':'off');document.getElementById('snd-btn').textContent=soundOn?'\u266A':'\u2715';if(soundOn)initAudio();}
+
+// ==================== STATE ====================
+const KEY='agent_cyferka_v3';
+let state=load();
+function defaults(){return{levels:{}};}
+function getLvlState(lid){if(!state.levels[lid])state.levels[lid]={results:{},history:[]};return state.levels[lid];}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.levels?s:defaults();}catch(e){return defaults();}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+
+// ==================== SCREEN NAV ====================
+let cancelType=null;
+function go(id){
+ if(cancelType){cancelType();cancelType=null;}
+ const fl=document.getElementById('flash');fl.classList.remove('on');void fl.offsetWidth;fl.classList.add('on');
+ setTimeout(()=>{document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById('scr-'+id).classList.add('on');window.scrollTo({top:0,behavior:'auto'});setTimeout(()=>fl.classList.remove('on'),300);},150);
+}
+function setBg(key){document.getElementById('bg').style.backgroundImage="url('"+IMG[key]+"')";}
+
+// ==================== TYPEWRITER ====================
+function typewrite(el,html,speed,cb){
+ el.innerHTML='';let i=0,buf='',cnt=0,tid;
+ function step(){if(i>=html.length){el.innerHTML=buf;if(cb)cb();return;}
+  if(html[i]==='<'){const end=html.indexOf('>',i);buf+=html.substring(i,(end===-1?html.length:end+1));i=(end===-1?html.length:end+1);el.innerHTML=buf;step();}
+  else if(html[i]==='&'){const end=html.indexOf(';',i);buf+=html.substring(i,(end===-1?i+1:end+1));i=(end===-1?i+1:end+1);el.innerHTML=buf;cnt++;if(cnt%3===0)snd('tick');tid=setTimeout(step,speed);}
+  else{buf+=html[i];i++;el.innerHTML=buf;cnt++;if(cnt%3===0)snd('tick');tid=setTimeout(step,speed);}}
+ step();cancelType=()=>{clearTimeout(tid);el.innerHTML=html;};
+}
+
+// ==================== NICK ====================
+let playerNick=localStorage.getItem('agent_nick')||'';
+(function initNick(){
+ const inp=document.getElementById('nick-input');
+ if(playerNick){inp.value=playerNick;document.getElementById('btn-start').disabled=false;document.getElementById('agent-info').style.display='';document.getElementById('agent-name').textContent=playerNick;}
+ inp.addEventListener('input',function(){const v=this.value.trim();document.getElementById('btn-start').disabled=!v;if(v){document.getElementById('agent-info').style.display='';document.getElementById('agent-name').textContent=v;}else{document.getElementById('agent-info').style.display='none';}});
+ inp.addEventListener('keydown',function(e){if(e.key==='Enter'&&this.value.trim())setNickAndStart();});
+})();
+function setNickAndStart(){const v=document.getElementById('nick-input').value.trim();if(!v)return;playerNick=v;localStorage.setItem('agent_nick',v);startGame();}
+
+// ==================== GAME FLOW ====================
+let curLvl=null,curMission=null,answered=false,hintIdx=0;
+function startGame(){initAudio();snd('click');go('levels');setBg('map');renderLevels();}
+
+function isLvlUnlocked(lvl){
+ if(lvl.req===0)return true;
+ const prev=LEVELS.find(l=>l.id===lvl.id-1);
+ if(!prev)return true;
+ const ps=getLvlState(prev.id);
+ return Object.values(ps.results).filter(r=>r).length>=lvl.req;
+}
+function getLvlProgress(lid){
+ const ls=getLvlState(lid);
+ const done=Object.keys(ls.results).length;
+ const ok=Object.values(ls.results).filter(r=>r).length;
+ return{done,ok};
+}
+
+function renderLevels(){
+ const g=document.getElementById('lvl-grid');g.innerHTML='';
+ LEVELS.forEach(l=>{
+  const unlocked=isLvlUnlocked(l);
+  const{done,ok}=getLvlProgress(l.id);
+  const hasMissions=l.missions.length>0;
+  const isComplete=done>=l.missions.length&&hasMissions;
+  const c=document.createElement('div');
+  c.className='lvl-card'+((!unlocked||!hasMissions)?' locked':'')+(isComplete?' done':'');
+  c.onclick=()=>{if(unlocked&&hasMissions){snd('click');openLevel(l.id);}};
+  let progText=hasMissions?(done>0?ok+'/'+l.missions.length+' OK':'NOWY'):'WKRÓTCE';
+  c.innerHTML='<div class="lc-num">'+String(l.id).padStart(2,'0')+'</div><div class="lc-name">'+l.name+'</div><div class="lc-prog">'+progText+'</div>';
+  g.appendChild(c);
+ });
+}
+
+function goLevels(){snd('click');go('levels');setBg('map');renderLevels();}
+
+function openLevel(lid){
+ curLvl=LEVELS.find(l=>l.id===lid);
+ go('lvl-intro');setBg(LVL_BG[lid]||'hq');
+ document.getElementById('li-code').textContent='LEVEL '+lid+' // '+curLvl.code;
+ document.getElementById('li-name').textContent=curLvl.name;
+ typewrite(document.getElementById('li-text'),curLvl.intro,20);
+}
+
+function goMap(){
+ snd('click');go('map');setBg(LVL_BG[curLvl.id]||'hq');
+ const ls=getLvlState(curLvl.id);
+ const ok=Object.values(ls.results).filter(r=>r).length;
+ const done=Object.keys(ls.results).length;
+ document.getElementById('st-ok').textContent=ok;
+ document.getElementById('st-left').textContent=curLvl.missions.length-done;
+ const g=document.getElementById('grid');g.innerHTML='';
+ curLvl.missions.forEach(m=>{
+  const r=ls.results[m.id],isDone=r!==undefined;
+  const c=document.createElement('div');
+  c.className='card'+(isDone?(r?' done':' fail'):'');
+  c.onclick=()=>{snd('click');openMission(m.id);};
+  c.innerHTML='<div class="num">'+String(m.id).padStart(2,'0')+'</div>';
+  g.appendChild(c);
+ });
+}
+
+// ==================== MISSION ====================
+function openMission(mid){
+ curMission=curLvl.missions.find(m=>m.id===mid);
+ answered=false;hintIdx=0;
+ go('mission');setBg(LVL_BG[curLvl.id]||'hq');
+ document.getElementById('prog').style.width=((mid-1)/curLvl.missions.length*100)+'%';
+ document.getElementById('prog-lbl').textContent='L'+curLvl.id+' MISJA '+mid+'/'+curLvl.missions.length;
+ document.getElementById('p-code').textContent=curLvl.code+' // MISJA '+mid;
+ document.getElementById('res-area').innerHTML='';
+ document.getElementById('expl-area').innerHTML='';
+ typewrite(document.getElementById('brief'),curMission.b,22);
+ document.getElementById('qtxt').innerHTML=curMission.q;
+ const aa=document.getElementById('ans-area'),ab=document.getElementById('act-btns');
+ if(curMission.t==='i'){
+  aa.innerHTML='<div class="input-row"><input type="text" class="spy-input" id="sinp" placeholder="Wpisz liczbę..." autocomplete="off"><span class="unit">'+(curMission.u||'')+'</span></div>';
+  ab.innerHTML='<button class="btn btn-go btn-sm" id="btn-chk" onclick="checkInput()">POTWIERDŹ</button>';
+  setTimeout(()=>{const inp=document.getElementById('sinp');inp.focus();inp.onkeydown=e=>{if(e.key==='Enter')checkInput();};},200);
+ }else{
+  const keys=['A','B','C','D'];
+  aa.innerHTML='<div class="opts">'+curMission.o.map((o,i)=>'<button class="opt" data-i="'+i+'" onclick="selOpt(this)"><span class="key">'+keys[i]+'</span><span>'+o+'</span></button>').join('')+'</div>';
+  ab.innerHTML='<button class="btn btn-go btn-sm" id="btn-chk" onclick="checkAbcd()" disabled>POTWIERDŹ</button>';
+ }
+ const ha=document.getElementById('hint-area');
+ if(curMission.h&&curMission.h.length){ha.innerHTML='<button class="hint-btn" id="hint-btn" onclick="showHint()">PODPOWIEDŹ 1/'+curMission.h.length+'</button><div id="hints-list"></div>';}
+ else{ha.innerHTML='';}
+}
+
+function selOpt(btn){if(answered)return;document.querySelectorAll('.opt').forEach(b=>b.classList.remove('sel'));btn.classList.add('sel');document.getElementById('btn-chk').disabled=false;}
+function parseNum(s){if(!s)return NaN;return parseFloat(s.replace(',','.').replace(/\s/g,''));}
+
+function checkInput(){
+ if(answered)return;const inp=document.getElementById('sinp');const val=parseNum(inp.value.trim());
+ if(isNaN(val)){inp.style.borderColor='var(--r)';return;}
+ const ok=Math.abs(val-curMission.a)<0.01;answered=true;inp.disabled=true;inp.classList.add(ok?'ok':'err');finish(ok);
+}
+function checkAbcd(){
+ if(answered)return;const sel=document.querySelector('.opt.sel');if(!sel)return;
+ const idx=parseInt(sel.dataset.i);const ok=idx===curMission.a;answered=true;
+ document.querySelectorAll('.opt').forEach(b=>{b.style.pointerEvents='none';const bi=parseInt(b.dataset.i);if(bi===curMission.a)b.classList.add('c-ok');if(bi===idx&&!ok)b.classList.add('c-bad');});
+ finish(ok);
+}
+
+function finish(ok){
+ const ls=getLvlState(curLvl.id);
+ ls.results[curMission.id]=ok;
+ const now=new Date();
+ if(!ls.history)ls.history=[];
+ ls.history.unshift({id:curMission.id,ok,date:now.toLocaleDateString('pl-PL')+' '+now.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})});
+ if(ls.history.length>200)ls.history.length=200;
+ save();snd(ok?'success':'fail');
+
+ document.getElementById('res-area').innerHTML='<div class="result '+(ok?'win':'lose')+'"><img src="'+IMG[ok?'victory':'failure']+'" alt="">'+(ok?'SZYFR ZŁAMANY — Poprawna odpowiedź!':'BŁĘDNY KOD — Spróbuj ponownie.')+'</div>';
+ document.getElementById('expl-area').innerHTML='<div class="expl"><div class="expl-t">RAPORT</div>'+curMission.e+'</div>';
+ const hb=document.getElementById('hint-btn');if(hb)hb.style.display='none';
+
+ const allDone=Object.keys(ls.results).length>=curLvl.missions.length;
+ const next=curMission.id<curLvl.missions.length?curMission.id+1:null;
+ let html='';
+ if(allDone)html+='<button class="btn btn-go btn-sm" onclick="showLvlDone()">PODSUMOWANIE LEVELU</button>';
+ else if(next)html+='<button class="btn btn-go btn-sm" onclick="openMission('+next+')">NASTĘPNA</button>';
+ html+='<button class="btn btn-sm" onclick="openMission('+curMission.id+')">POWTÓRZ</button>';
+ html+='<button class="btn btn-sm" onclick="goMap()">MAPA</button>';
+ document.getElementById('act-btns').innerHTML=html;
+}
+
+function showHint(){
+ if(!curMission||!curMission.h||hintIdx>=curMission.h.length)return;snd('hint');
+ const list=document.getElementById('hints-list');
+ const div=document.createElement('div');div.className='hint-item';
+ div.innerHTML='<div class="hint-label">WSKAZÓWKA '+(hintIdx+1)+'</div>'+curMission.h[hintIdx];
+ list.appendChild(div);hintIdx++;
+ const btn=document.getElementById('hint-btn');
+ if(hintIdx>=curMission.h.length){btn.disabled=true;btn.textContent='BRAK PODPOWIEDZI';}
+ else{btn.textContent='PODPOWIEDŹ '+(hintIdx+1)+'/'+curMission.h.length;}
+}
+
+// ==================== LEVEL DONE ====================
+function getStars(c,t){const p=c/t;if(p>=.93)return 5;if(p>=.8)return 4;if(p>=.6)return 3;if(p>=.4)return 2;if(p>=.2)return 1;return 0;}
+function showLvlDone(){
+ go('lvl-done');setBg('lvldone');
+ const ls=getLvlState(curLvl.id);
+ const total=curLvl.missions.length,ok=Object.values(ls.results).filter(r=>r).length;
+ const stars=getStars(ok,total);
+ const starsH=Array(5).fill(0).map((_,i)=>'<span class="'+(i<stars?'on':'off')+'">&#9733;</span>').join('');
+ const nextLvl=LEVELS.find(l=>l.id===curLvl.id+1);
+ const nextUnlocked=nextLvl&&nextLvl.missions.length>0&&ok>=nextLvl.req;
+ let btns='';
+ if(nextUnlocked)btns+='<button class="btn btn-go btn-sm" onclick="openLevel('+nextLvl.id+')">NASTĘPNY LEVEL</button>';
+ btns+='<button class="btn btn-sm" onclick="goMap()">POWTÓRZ MISJE</button>';
+ btns+='<button class="btn btn-sm" onclick="goLevels()">LEVELE</button>';
+ document.getElementById('lvl-done-content').innerHTML=
+  '<div class="db-label">LEVEL '+curLvl.id+' UKOŃCZONY</div>'+
+  '<div class="db-rank" style="color:var(--g)">'+curLvl.name+'</div>'+
+  '<div class="stars">'+starsH+'</div>'+
+  '<div class="db-score">'+ok+'/'+total+'</div>'+
+  '<div class="db-msg">'+(ok>=9?'Doskonały wynik!':ok>=7?'Dobra robota! Level zaliczony.':ok>=5?'Niezły wynik, ale możesz lepiej!':'Potrzebujesz więcej treningu.')+'</div>'+
+  '<div class="btn-row" style="justify-content:center;margin:20px 0">'+btns+'</div>';
+}
+
+function resetAll(){if(!confirm('Zresetować CAŁĄ grę?'))return;state=defaults();save();renderLevels();}
+
+// ==================== INIT ====================
+setBg('hq');
+(function preload(){Object.values(IMG).forEach(s=>{const i=new Image();i.src=s;});})();
+</script>
+</body>
+</html>

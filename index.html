@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gierki Matma</title>
+<link rel="icon" type="image/png" href="images/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:'Nunito',system-ui,sans-serif;
+  background:#f5f0e8;
+  color:#2a2a2a;
+  min-height:100vh;
+}
+
+/* subtle grid-paper bg */
+body::before{
+  content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,0,0,.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,.018) 1px, transparent 1px);
+  background-size:28px 28px;
+}
+
+.page{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:32px 20px 48px}
+
+/* ---- banner ---- */
+.banner{
+  border-radius:18px;overflow:hidden;
+  box-shadow:0 4px 24px rgba(0,0,0,.08);
+  margin-bottom:32px;
+}
+.banner img{width:100%;display:block}
+
+/* ---- intro text ---- */
+.intro{margin-bottom:36px;text-align:center}
+.intro h1{font-size:28px;font-weight:900;margin-bottom:6px}
+.intro h1 span{color:#6C5CE7}
+.intro p{font-size:15px;color:#666;max-width:440px;margin:0 auto}
+
+/* ---- game list ---- */
+.games{display:flex;flex-direction:column;gap:16px}
+
+.game{
+  display:flex;gap:16px;align-items:stretch;
+  background:#fff;border-radius:16px;overflow:hidden;
+  box-shadow:0 2px 10px rgba(0,0,0,.05);
+  text-decoration:none;color:inherit;
+  transition:box-shadow .2s, transform .2s;
+  border:2px solid transparent;
+}
+.game:hover{
+  box-shadow:0 6px 24px rgba(108,92,231,.12);
+  transform:translateY(-2px);
+  border-color:#d5d0ff;
+}
+.game.locked{opacity:.5;pointer-events:none;filter:saturate(.3)}
+
+.game-img{
+  width:180px;min-height:120px;flex-shrink:0;
+  object-fit:cover;display:block;
+}
+
+.game-info{padding:14px 18px 14px 2px;display:flex;flex-direction:column;justify-content:center;flex:1}
+.game-name{font-size:18px;font-weight:900;line-height:1.2}
+.game-desc{font-size:13px;color:#777;margin-top:4px;line-height:1.5}
+
+.game-meta{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.pill{
+  font-size:11px;font-weight:700;
+  padding:3px 10px;border-radius:12px;
+}
+.pill-purple{background:#ede9ff;color:#6C5CE7}
+.pill-yellow{background:#fff6d6;color:#b8860b}
+.pill-green{background:#e6fbf3;color:#00a37d}
+.pill-gray{background:#f0eff4;color:#888}
+
+.game-cta{
+  font-size:12px;font-weight:800;color:#6C5CE7;
+  margin-top:8px;display:inline-block;
+}
+.game:hover .game-cta{text-decoration:underline}
+
+/* ---- soon label ---- */
+.soon-tag{
+  font-size:10px;font-weight:800;color:#aaa;
+  letter-spacing:1px;text-transform:uppercase;
+}
+
+/* ---- footer ---- */
+.foot{
+  text-align:center;margin-top:48px;
+  font-size:12px;color:#aaa;
+}
+.foot a{color:#6C5CE7;text-decoration:none}
+.foot a:hover{text-decoration:underline}
+
+/* ---- responsive ---- */
+@media(max-width:560px){
+  .intro h1{font-size:22px}
+  .game{flex-direction:column}
+  .game-img{width:100%;height:160px}
+  .game-info{padding:12px 16px 16px}
+  .banner{border-radius:12px}
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+
+<div class="banner">
+  <img src="images/hub-banner.png" alt="Gierki matma">
+</div>
+
+<div class="intro">
+  <h1>Gierki <span>Matma</span></h1>
+  <p>Matma nie musi być nudna. Wybierz gierkę i sprawdź, ile ogarniesz.</p>
+</div>
+
+<div class="games">
+
+  <a href="agentka-cyferka/index.html" class="game">
+    <img class="game-img" src="agentka-cyferka/images/hq.png" alt="Agentka Cyferka">
+    <div class="game-info">
+      <div class="game-name">Agentka Cyferka</div>
+      <div class="game-desc">Tajna agentka vs. pole równoległoboku. 5 leveli, 50 zadań, szyfry do złamania.</div>
+      <div class="game-meta">
+        <span class="pill pill-purple">Geometria</span>
+        <span class="pill pill-yellow">Klasa 5</span>
+        <span class="pill pill-green">Graj</span>
+      </div>
+    </div>
+  </a>
+
+  <div class="game locked">
+    <img class="game-img" src="images/kapitan-ulamek.png" alt="Kapitan Ułamek">
+    <div class="game-info">
+      <div class="game-name">Kapitan Ułamek</div>
+      <div class="game-desc">Piracka przygoda z ułamkami zwykłymi i dziesiętnymi.</div>
+      <div class="game-meta">
+        <span class="pill pill-purple">Arytmetyka</span>
+        <span class="pill pill-yellow">Klasa 4-5</span>
+        <span class="pill pill-gray">Wkrótce</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="game locked">
+    <img class="game-img" src="images/detektyw-procent.png" alt="Detektyw Procent">
+    <div class="game-info">
+      <div class="game-name">Detektyw Procent</div>
+      <div class="game-desc">Zagadki kryminalne rozwiązywane procentami.</div>
+      <div class="game-meta">
+        <span class="pill pill-purple">Procenty</span>
+        <span class="pill pill-yellow">Klasa 6</span>
+        <span class="pill pill-gray">Wkrótce</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="foot">
+  <a href="https://github.com/dannyfreak" target="_blank">dannyfreak</a> &middot; 2026
+</div>
+
+</div>
+
+</body>
+</html>
